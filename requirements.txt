@@ -1,0 +1,216 @@
+===========================================================
+  FORMA — Dev Environment Requirements
+===========================================================
+
+PROJECT STRUCTURE
+-----------------
+  appHealth/
+  ├── cmd/api/          — Go backend (REST API)
+  ├── internal/         — Go packages (auth, workout, food, exercise, user)
+  ├── mobile/           — Flutter app (iOS + Android)
+  ├── docker-compose.yml
+  └── Dockerfile
+
+
+===========================================================
+  1. REQUIRED TOOLS
+===========================================================
+
+--- Go (backend) ---
+  Version : 1.25.1
+  Download: https://go.dev/dl/
+  Notes   : go.mod and go.sum already committed — just run `go mod download`
+
+--- Flutter (mobile) ---
+  Version : 3.32.2 (stable channel)
+  Dart SDK: >=3.3.0 <4.0.0
+  Download: https://docs.flutter.dev/get-started/install
+  Notes   : Run `flutter pub get` inside mobile/ to install all packages
+
+--- Docker + Docker Compose ---
+  Docker         : 28.x
+  Docker Compose : v2.x
+  Download: https://www.docker.com/products/docker-desktop
+  Notes   : Used for PostgreSQL 16 + Go API container
+
+--- Java (JDK) ---
+  Version : OpenJDK 21 (bundled with Android Studio)
+  Install : just install Android Studio — JDK is included
+
+--- Android Studio ---
+  Version : Latest stable (Ladybug / 2024.x+)
+  Download: https://developer.android.com/studio
+  Required: SDK Manager, AVD Manager, Gradle
+
+--- Android SDK ---
+  compileSdk : 36
+  minSdk     : 23
+  targetSdk  : flutter.targetSdkVersion
+  Platform   : android-36
+  Build-tools: latest
+  NDK        : 26.3.11579264
+  Install via: Android Studio → SDK Manager → SDK Tools → NDK (Side by side)
+
+--- Xcode (macOS only — for iOS build) ---
+  Version : 16+ (iOS 26 device requires Xcode 18+)
+  iOS min : 16.0
+  Notes   : Run `pod install` inside mobile/ios/ after flutter pub get
+
+
+===========================================================
+  2. FLUTTER PACKAGES  (mobile/pubspec.yaml)
+===========================================================
+
+  Navigation:
+    go_router                 ^14.2.7
+
+  State management:
+    flutter_riverpod          ^2.6.1
+
+  HTTP client:
+    dio                       ^5.7.0
+
+  Secure storage (JWT tokens):
+    flutter_secure_storage    ^9.2.2
+
+  Charts:
+    fl_chart                  ^0.70.2
+
+  Camera:
+    camera                    ^0.11.0+2
+
+  ML pose detection (on-device):
+    google_mlkit_pose_detection ^0.14.0
+
+  Local database (offline cache):
+    drift                     ^2.19.1
+    sqlite3_flutter_libs      ^0.5.24
+    path_provider             ^2.1.4
+    path                      ^1.9.0
+
+  Share:
+    share_plus                ^10.0.3
+
+  Barcode scanner:
+    mobile_scanner            ^7.0.0
+
+  Push notifications:
+    flutter_local_notifications ^18.0.1
+
+  Dev tools:
+    build_runner              ^2.4.12
+    drift_dev                 ^2.19.1
+    flutter_launcher_icons    ^0.14.3
+    flutter_native_splash     ^2.4.3
+
+
+===========================================================
+  3. GO BACKEND PACKAGES  (go.mod)
+===========================================================
+
+  github.com/golang-jwt/jwt/v5   v5.2.1   — JWT auth
+  github.com/jackc/pgx/v5        v5.10.0  — PostgreSQL driver
+  golang.org/x/crypto            v0.53.0  — bcrypt password hashing
+
+
+===========================================================
+  4. INFRASTRUCTURE  (docker-compose.yml)
+===========================================================
+
+  PostgreSQL : 16-alpine
+    Host     : localhost:5434   (mapped from container 5432)
+    DB name  : apphealth
+    User     : apphealth
+    Password : secret
+
+  Go API:
+    Port     : 8082 (mapped from container 8080)
+    Env vars : JWT_SECRET, JWT_REFRESH_SECRET  (see step 6)
+
+
+===========================================================
+  5. QUICK START (Windows/Linux)
+===========================================================
+
+  1. Install: Git, Go 1.25, Flutter 3.32, Docker Desktop, Android Studio
+  2. Clone the repo
+  3. Install Android NDK 26.3.11579264 via Android Studio SDK Manager
+  4. Create .env file (see step 6)
+  5. Start backend:
+       docker compose up -d
+  6. Run database migrations:
+       (applied automatically on API startup via embedded migration runner)
+  7. Create test user (or register via app):
+       Email   : test@forma.app
+       Password: Forma2024!
+  8. Run Flutter app:
+       cd mobile
+       flutter pub get
+       flutter run -d <your-emulator-or-device-id>
+
+  To list available devices:
+       flutter devices
+  To list and launch emulators:
+       flutter emulators
+       flutter emulators --launch Pixel_7_Pro
+
+
+===========================================================
+  6. ENVIRONMENT VARIABLES  (.env in project root)
+===========================================================
+
+  Create file: appHealth/.env
+  Content:
+    JWT_SECRET=forma_jwt_secret_key_for_testing_32x
+    JWT_REFRESH_SECRET=forma_refresh_secret_key_testing_32x
+
+  Note: docker-compose.yml reads this file automatically
+
+
+===========================================================
+  7. BACKEND API BASE URL
+===========================================================
+
+  The Flutter app connects to:
+    mobile/lib/api/api_client.dart — baseUrl
+
+  Default: http://192.168.0.109:8082
+  Change to your machine's local IP before running:
+    - Windows/Linux: ipconfig / ip addr
+    - Then update baseUrl in api_client.dart
+
+
+===========================================================
+  8. DRIFT DATABASE (local SQLite — code generation)
+===========================================================
+
+  After any changes to mobile/lib/db/ schema files, regenerate:
+    cd mobile
+    flutter pub run build_runner build --delete-conflicting-outputs
+
+
+===========================================================
+  9. EXERCISES DATASET
+===========================================================
+
+  Source   : exercises-dataset (1324 exercises)
+  Imported : into PostgreSQL exercises table
+  Fields   : name, body_part, equipment, target,
+             secondary_muscles, instructions_en, met, muscle_group
+
+  To re-import on a fresh DB:
+    python3 scripts/import_exercises.py
+    (dataset path is hardcoded — update DATA variable if needed)
+
+
+===========================================================
+  10. TESTED ENVIRONMENT
+===========================================================
+
+  macOS 26.5.1 (darwin-arm64, Apple Silicon)
+  Android emulator: Pixel 7 Pro, Android API 37
+  iOS device: iPhone (iOS 26.5.2)
+  Flutter: 3.32.2 stable
+  Go: 1.25.1
+  Docker: 28.4.0
+===========================================================
