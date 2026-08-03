@@ -8,10 +8,10 @@ class MainScaffold extends StatelessWidget {
   const MainScaffold({super.key, required this.child});
 
   static const _tabs = [
-    _Tab(path: '/home', label: 'Home', icon: _HomeIcon()),
-    _Tab(path: '/nutrition', label: 'Nutrition', icon: _NutritionIcon()),
-    _Tab(path: '/progress', label: 'Progress', icon: _ProgressIcon()),
-    _Tab(path: '/profile', label: 'Profile', icon: _ProfileIcon()),
+    (path: '/home', label: 'Home', icon: Icons.home_rounded),
+    (path: '/nutrition', label: 'Nutrition', icon: Icons.restaurant_rounded),
+    (path: '/progress', label: 'Progress', icon: Icons.bar_chart_rounded),
+    (path: '/profile', label: 'Profile', icon: Icons.person_rounded),
   ];
 
   int _currentIndex(BuildContext context) {
@@ -25,15 +25,17 @@ class MainScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = _currentIndex(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: bgColor(context),
       body: child,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? AppColors.darkCard : Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withOpacity(isDark ? 0.3 : 0.06),
               blurRadius: 20,
               offset: const Offset(0, -4),
             ),
@@ -52,20 +54,18 @@ class MainScaffold extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        _tabs[i].icon.colored(
-                          active ? AppColors.primary : const Color(0x663C3C43),
+                        Icon(
+                          _tabs[i].icon,
+                          color: active ? AppColors.primary : textSecondaryColor(context),
+                          size: 24,
                         ),
                         const SizedBox(height: 3),
                         Text(
                           _tabs[i].label,
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: active
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: active
-                                ? AppColors.primary
-                                : const Color(0x663C3C43),
+                            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                            color: active ? AppColors.primary : textSecondaryColor(context),
                           ),
                         ),
                       ],
@@ -79,40 +79,4 @@ class MainScaffold extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Tab {
-  final String path;
-  final String label;
-  final _NavIcon icon;
-  const _Tab({required this.path, required this.label, required this.icon});
-}
-
-abstract class _NavIcon {
-  const _NavIcon();
-  Widget colored(Color color);
-}
-
-class _HomeIcon extends _NavIcon {
-  const _HomeIcon();
-  @override
-  Widget colored(Color color) => Icon(Icons.home_rounded, color: color, size: 24);
-}
-
-class _NutritionIcon extends _NavIcon {
-  const _NutritionIcon();
-  @override
-  Widget colored(Color color) => Icon(Icons.restaurant_rounded, color: color, size: 24);
-}
-
-class _ProgressIcon extends _NavIcon {
-  const _ProgressIcon();
-  @override
-  Widget colored(Color color) => Icon(Icons.bar_chart_rounded, color: color, size: 24);
-}
-
-class _ProfileIcon extends _NavIcon {
-  const _ProfileIcon();
-  @override
-  Widget colored(Color color) => Icon(Icons.person_rounded, color: color, size: 24);
 }

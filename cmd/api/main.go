@@ -59,6 +59,8 @@ func main() {
 	// Protected routes.
 	protected := http.NewServeMux()
 	user.NewHandler(userSvc).Register(protected)
+	user.NewWeightHandler(pool).Register(protected)
+	user.NewWaterHandler(pool).Register(protected)
 	exercise.NewHandler(pool).Register(protected)
 	workout.NewHandler(pool).Register(protected)
 	food.NewHandler(pool).Register(protected)

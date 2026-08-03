@@ -5,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'db/app_database.dart';
 import 'providers/database_provider.dart';
+import 'services/notification_service.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
@@ -18,6 +19,7 @@ void main() {
       statusBarIconBrightness: Brightness.dark,
     ),
   );
+
   final db = AppDatabase();
   runApp(
     ProviderScope(
@@ -25,4 +27,7 @@ void main() {
       child: const FormaApp(),
     ),
   );
+
+  // Init notifications AFTER runApp — must never block the first frame
+  NotificationService.init().ignore();
 }

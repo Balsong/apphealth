@@ -62,7 +62,66 @@ func NewHandler(db *pgxpool.Pool) *Handler {
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /food", h.handleCreate)
 	mux.HandleFunc("GET /food", h.handleList)
+	mux.HandleFunc("DELETE /food/{id}", h.handleDelete)
 	mux.HandleFunc("GET /foods/search", h.handleSearch)
+	mux.HandleFunc("GET /foods/barcode/{code}", h.handleBarcode)
+}
+
+func (h *Handler) handleDelete(w http.ResponseWriter, r *http.Request) {
+	userID := middleware.UserIDFromCtx(r.Context())
+	id := r.PathValue("id")
+	tag, err := h.db.Exec(r.Context(),
+		`DELETE FROM food_entries WHERE id=$1 AND user_id=$2`, id, userID)
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		response.Error(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) handleBarcode(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	apiURL := "https://world.openfoodfacts.org/api/v0/product/" + url.PathEscape(code) + ".json"
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, apiURL, nil)
+	if err != nil {
+		response.Error(w, http.StatusBadGateway, "barcode lookup failed")
+		return
+	}
+	req.Header.Set("User-Agent", "AppHealth/1.0")
+	resp, err := h.httpClient.Do(req)
+	if err != nil {
+		response.Error(w, http.StatusBadGateway, "barcode lookup failed")
+		return
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	var raw struct {
+		Status  int `json:"status"`
+		Product struct {
+			ProductName string `json:"product_name"`
+			Nutriments  struct {
+				EnergyKcal100g float64 `json:"energy-kcal_100g"`
+				Proteins100g   float64 `json:"proteins_100g"`
+				Fat100g        float64 `json:"fat_100g"`
+				Carbs100g      float64 `json:"carbohydrates_100g"`
+			} `json:"nutriments"`
+		} `json:"product"`
+	}
+	if err := json.Unmarshal(body, &raw); err != nil || raw.Status == 0 {
+		response.Error(w, http.StatusNotFound, "product not found")
+		return
+	}
+	response.WriteJSON(w, http.StatusOK, FoodProduct{
+		Name:     raw.Product.ProductName,
+		Calories: raw.Product.Nutriments.EnergyKcal100g,
+		ProteinG: raw.Product.Nutriments.Proteins100g,
+		FatG:     raw.Product.Nutriments.Fat100g,
+		CarbsG:   raw.Product.Nutriments.Carbs100g,
+	})
 }
 
 func (h *Handler) handleCreate(w http.ResponseWriter, r *http.Request) {

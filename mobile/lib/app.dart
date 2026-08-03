@@ -5,6 +5,8 @@ import 'providers/auth_provider.dart';
 import 'router/router.dart';
 import 'theme/app_theme.dart';
 
+final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
+
 class FormaApp extends ConsumerWidget {
   const FormaApp({super.key});
 
@@ -15,9 +17,13 @@ class FormaApp extends ConsumerWidget {
       authListenable.value = next.valueOrNull ?? false;
     });
 
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp.router(
       title: 'Forma',
       theme: appTheme(),
+      darkTheme: appDarkTheme(),
+      themeMode: themeMode,
       routerConfig: appRouter,
       debugShowCheckedModeBanner: false,
     );

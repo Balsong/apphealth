@@ -19,8 +19,8 @@ class _OnboardScreenState extends ConsumerState<OnboardScreen> {
   // Step 1: goal
   String _goal = 'lose_weight';
 
-  // Step 2: activity
-  String _activityLevel = 'light';
+  // Step 2: gender
+  String _gender = 'male';
 
   // Step 3: credentials
   final _emailCtrl = TextEditingController();
@@ -53,7 +53,7 @@ class _OnboardScreenState extends ConsumerState<OnboardScreen> {
       try {
         await ref.read(userProvider.notifier).save({
           'goal': _goal,
-          'activity_level': _activityLevel,
+          'gender': _gender,
         });
       } catch (_) {}
       if (mounted) context.go('/home');
@@ -67,8 +67,9 @@ class _OnboardScreenState extends ConsumerState<OnboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColors.backgroundAlt,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.backgroundAlt,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(28, 26, 28, 38),
@@ -77,6 +78,7 @@ class _OnboardScreenState extends ConsumerState<OnboardScreen> {
             children: [
               // Back / header
               _BackButton(
+                isDark: isDark,
                 onTap: _step == 0 ? () => context.go('/welcome') : () => setState(() => _step--),
               ),
               const SizedBox(height: 24),
@@ -88,7 +90,7 @@ class _OnboardScreenState extends ConsumerState<OnboardScreen> {
                     margin: EdgeInsets.only(right: i < 2 ? 6 : 0),
                     height: 4,
                     decoration: BoxDecoration(
-                      color: i <= _step ? AppColors.primary : Colors.black.withOpacity(0.14),
+                      color: i <= _step ? AppColors.primary : (isDark ? Colors.white.withOpacity(0.14) : Colors.black.withOpacity(0.14)),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -98,17 +100,18 @@ class _OnboardScreenState extends ConsumerState<OnboardScreen> {
 
               Text(
                 'STEP ${_step + 1} OF 3',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary),
               ),
               const SizedBox(height: 6),
 
               // Step content
-              if (_step == 0) _StepGoal(selected: _goal, onSelect: (v) => setState(() => _goal = v)),
-              if (_step == 1) _StepActivity(selected: _activityLevel, onSelect: (v) => setState(() => _activityLevel = v)),
+              if (_step == 0) _StepGoal(selected: _goal, onSelect: (v) => setState(() => _goal = v), isDark: isDark),
+              if (_step == 1) _StepGender(selected: _gender, onSelect: (v) => setState(() => _gender = v), isDark: isDark),
               if (_step == 2) _StepSignUp(
                 emailCtrl: _emailCtrl,
                 passwordCtrl: _passwordCtrl,
                 error: _error,
+                isDark: isDark,
               ),
 
               const Spacer(),
@@ -117,9 +120,9 @@ class _OnboardScreenState extends ConsumerState<OnboardScreen> {
                 Text(
                   _step == 0
                       ? "We'll calculate your daily calorie target for this goal."
-                      : 'More active = higher calorie allowance.',
+                      : 'Used with your goal to calculate your metabolic rate.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: Colors.black.withOpacity(0.5)),
+                  style: TextStyle(fontSize: 13, color: isDark ? AppColors.darkTextSecondary : Colors.black.withOpacity(0.5)),
                 ),
               const SizedBox(height: 14),
 
@@ -164,14 +167,15 @@ const _goals = [
 class _StepGoal extends StatelessWidget {
   final String selected;
   final void Function(String) onSelect;
-  const _StepGoal({required this.selected, required this.onSelect});
+  final bool isDark;
+  const _StepGoal({required this.selected, required this.onSelect, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text("What's your goal?", style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6)),
+        Text("What's your goal?", style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary)),
         const SizedBox(height: 22),
         for (final (id, title, sub, color, bg, icon) in _goals) ...[
           _GoalCard(
@@ -179,6 +183,7 @@ class _StepGoal extends StatelessWidget {
             iconColor: color, iconBg: bg, icon: icon,
             selected: selected == id,
             onTap: () => onSelect(id),
+            isDark: isDark,
           ),
           const SizedBox(height: 12),
         ],
@@ -196,23 +201,28 @@ class _GoalCard extends StatelessWidget {
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
+  final bool isDark;
   const _GoalCard({
     required this.id, required this.title, required this.subtitle,
     required this.iconColor, required this.iconBg, required this.icon,
-    required this.selected, required this.onTap,
+    required this.selected, required this.onTap, required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
+    final cardBg = isDark ? AppColors.darkCard : Colors.white;
+    final borderColor = selected ? iconColor : Colors.transparent;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final subColor = isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardBg,
           borderRadius: BorderRadius.circular(AppRadius.card),
-          border: Border.all(color: selected ? iconColor : Colors.transparent, width: 2),
+          border: Border.all(color: borderColor, width: 2),
         ),
         child: Row(
           children: [
@@ -226,9 +236,9 @@ class _GoalCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: textColor)),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                  Text(subtitle, style: TextStyle(fontSize: 14, color: subColor)),
                 ],
               ),
             ),
@@ -238,7 +248,7 @@ class _GoalCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: selected ? iconColor : Colors.transparent,
-                border: Border.all(color: selected ? iconColor : Colors.black.withOpacity(0.2), width: 2),
+                border: Border.all(color: selected ? iconColor : (isDark ? Colors.white.withOpacity(0.25) : Colors.black.withOpacity(0.2)), width: 2),
               ),
               child: selected ? const Icon(Icons.check_rounded, size: 13, color: Colors.white) : null,
             ),
@@ -249,71 +259,64 @@ class _GoalCard extends StatelessWidget {
   }
 }
 
-// ─── Step 2: Activity ─────────────────────────────────────────────────────────
+// ─── Step 2: Gender ───────────────────────────────────────────────────────────
 
-const _activities = [
-  ('sedentary', 'Sedentary', 'Desk job, little movement', Icons.chair_rounded),
-  ('light', 'Light', '1–3 workouts/week', Icons.directions_walk_rounded),
-  ('moderate', 'Moderate', '3–5 workouts/week', Icons.directions_run_rounded),
-  ('active', 'Active', '6–7 workouts/week', Icons.sports_rounded),
-  ('very_active', 'Very active', 'Twice a day or physical job', Icons.bolt_rounded),
-];
-
-class _StepActivity extends StatelessWidget {
+class _StepGender extends StatelessWidget {
   final String selected;
   final void Function(String) onSelect;
-  const _StepActivity({required this.selected, required this.onSelect});
+  final bool isDark;
+  const _StepGender({required this.selected, required this.onSelect, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Activity level', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6)),
+        Text("What's your biological sex?", style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary)),
         const SizedBox(height: 22),
-        for (final (id, title, sub, icon) in _activities) ...[
-          GestureDetector(
-            onTap: () => onSelect(id),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: selected == id ? AppColors.primary : Colors.transparent, width: 2),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40, height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected == id ? AppColors.primary.withOpacity(0.12) : Colors.black.withOpacity(0.06),
-                    ),
-                    child: Icon(icon, color: selected == id ? AppColors.primary : AppColors.textSecondary, size: 20),
-                  ),
-                  const SizedBox(width: 14),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                      Text(sub, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                    ],
-                  ),
-                  const Spacer(),
-                  if (selected == id)
-                    Container(
-                      width: 20, height: 20,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primary),
-                      child: const Icon(Icons.check_rounded, color: Colors.white, size: 13),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
+        Row(
+          children: [
+            Expanded(child: _GenderCard(id: 'male', label: 'Male', icon: Icons.male_rounded, accentColor: AppColors.primary, selected: selected == 'male', onTap: () => onSelect('male'), isDark: isDark)),
+            const SizedBox(width: 12),
+            Expanded(child: _GenderCard(id: 'female', label: 'Female', icon: Icons.female_rounded, accentColor: const Color(0xFFD6538C), selected: selected == 'female', onTap: () => onSelect('female'), isDark: isDark)),
+          ],
+        ),
       ],
+    );
+  }
+}
+
+class _GenderCard extends StatelessWidget {
+  final String id;
+  final String label;
+  final IconData icon;
+  final Color accentColor;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool isDark;
+  const _GenderCard({required this.id, required this.label, required this.icon, required this.accentColor, required this.selected, required this.onTap, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(vertical: 32),
+        decoration: BoxDecoration(
+          color: selected ? accentColor.withOpacity(0.1) : (isDark ? AppColors.darkCard : Colors.white),
+          borderRadius: BorderRadius.circular(AppRadius.cardLg),
+          border: Border.all(color: selected ? accentColor : Colors.transparent, width: 2),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 52, color: selected ? accentColor : (isDark ? AppColors.darkTextSecondary : AppColors.textSecondary)),
+            const SizedBox(height: 10),
+            Text(label, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: selected ? accentColor : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary))),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -324,20 +327,21 @@ class _StepSignUp extends StatelessWidget {
   final TextEditingController emailCtrl;
   final TextEditingController passwordCtrl;
   final String? error;
-  const _StepSignUp({required this.emailCtrl, required this.passwordCtrl, this.error});
+  final bool isDark;
+  const _StepSignUp({required this.emailCtrl, required this.passwordCtrl, this.error, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Create account', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6)),
+        Text('Create account', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary)),
         const SizedBox(height: 6),
-        const Text('Your data stays private and on-device.', style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+        Text('Your data stays private and on-device.', style: TextStyle(fontSize: 16, color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary)),
         const SizedBox(height: 28),
-        _Field(label: 'Email', ctrl: emailCtrl, keyboard: TextInputType.emailAddress),
+        _Field(label: 'Email', ctrl: emailCtrl, keyboard: TextInputType.emailAddress, isDark: isDark),
         const SizedBox(height: 12),
-        _Field(label: 'Password', ctrl: passwordCtrl, obscure: true),
+        _Field(label: 'Password', ctrl: passwordCtrl, obscure: true, isDark: isDark),
         if (error != null) ...[
           const SizedBox(height: 12),
           Text(error!, style: const TextStyle(fontSize: 14, color: AppColors.red)),
@@ -352,14 +356,15 @@ class _Field extends StatelessWidget {
   final TextEditingController ctrl;
   final bool obscure;
   final TextInputType? keyboard;
-  const _Field({required this.label, required this.ctrl, this.obscure = false, this.keyboard});
+  final bool isDark;
+  const _Field({required this.label, required this.ctrl, this.obscure = false, this.keyboard, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppColors.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.card),
         boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 2, offset: const Offset(0, 1))],
       ),
@@ -367,10 +372,11 @@ class _Field extends StatelessWidget {
         controller: ctrl,
         obscureText: obscure,
         keyboardType: keyboard,
+        style: TextStyle(color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
         decoration: InputDecoration(
           border: InputBorder.none,
           labelText: label,
-          labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          labelStyle: TextStyle(color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary, fontSize: 14),
         ),
       ),
     );
@@ -381,7 +387,8 @@ class _Field extends StatelessWidget {
 
 class _BackButton extends StatelessWidget {
   final VoidCallback onTap;
-  const _BackButton({required this.onTap});
+  final bool isDark;
+  const _BackButton({required this.onTap, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
@@ -390,11 +397,11 @@ class _BackButton extends StatelessWidget {
       child: Container(
         width: 40, height: 40,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? AppColors.darkCard : Colors.white,
           shape: BoxShape.circle,
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 3, offset: const Offset(0, 1))],
         ),
-        child: const Icon(Icons.chevron_left_rounded, size: 26, color: AppColors.textPrimary),
+        child: Icon(Icons.chevron_left_rounded, size: 26, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
       ),
     );
   }

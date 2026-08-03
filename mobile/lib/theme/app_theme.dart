@@ -17,6 +17,13 @@ abstract class AppColors {
   static const Color red = Color(0xFFFF453A);
   static const Color liveBg = Color(0xFF14161A);
   static const Color skeleton = Color(0xFF5AA0FF);
+
+  // Dark mode variants
+  static const Color darkBackground = Color(0xFF0B0D12);
+  static const Color darkCard = Color(0xFF161B24);
+  static const Color darkTextPrimary = Color(0xFFEEF0F5);
+  static const Color darkTextSecondary = Color(0x8CEEF0F5);
+  static const Color darkSeparator = Color(0x1FEEF0F5);
 }
 
 abstract class AppRadius {
@@ -30,8 +37,6 @@ abstract class AppRadius {
 }
 
 abstract class AppTextStyles {
-  static const String _fontFamily = '.SF Pro Display';
-
   static const TextStyle display = TextStyle(
     fontSize: 32,
     fontWeight: FontWeight.w700,
@@ -99,6 +104,7 @@ abstract class AppTextStyles {
 ThemeData appTheme() {
   return ThemeData(
     useMaterial3: true,
+    brightness: Brightness.light,
     colorScheme: ColorScheme.light(
       primary: AppColors.primary,
       surface: AppColors.card,
@@ -118,4 +124,60 @@ ThemeData appTheme() {
       },
     ),
   );
+}
+
+ThemeData appDarkTheme() {
+  return ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: ColorScheme.dark(
+      primary: AppColors.primary,
+      surface: AppColors.darkCard,
+      surfaceContainerHighest: AppColors.darkBackground,
+    ),
+    scaffoldBackgroundColor: AppColors.darkBackground,
+    fontFamily: '.SF Pro Display',
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+      },
+    ),
+  );
+}
+
+// Helper to get card color based on theme
+Color cardColor(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? AppColors.darkCard
+      : Colors.white;
+}
+
+Color bgColor(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? AppColors.darkBackground
+      : AppColors.background;
+}
+
+Color textPrimary(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? AppColors.darkTextPrimary
+      : AppColors.textPrimary;
+}
+
+Color textSecondaryColor(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? AppColors.darkTextSecondary
+      : AppColors.textSecondary;
+}
+
+Color separatorColor(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? AppColors.darkSeparator
+      : AppColors.separator;
 }

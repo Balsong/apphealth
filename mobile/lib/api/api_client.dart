@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-const _baseUrl = 'http://192.168.0.109:8080';
+const _baseUrl = 'http://192.168.0.109:8082';
 const _accessKey = 'access_token';
 const _refreshKey = 'refresh_token';
 
@@ -143,6 +143,47 @@ class ApiClient {
   Future<List<dynamic>> searchFood(String query) async {
     final res = await _dio.get('/foods/search', queryParameters: {'q': query});
     return (res.data as Map<String, dynamic>)['products'] as List<dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getFoodByBarcode(String code) async {
+    final res = await _dio.get('/foods/barcode/$code');
+    return res.data as Map<String, dynamic>;
+  }
+
+  Future<void> deleteFood(String id) async {
+    await _dio.delete('/food/$id');
+  }
+
+  Future<void> deleteWorkout(String id) async {
+    await _dio.delete('/workouts/$id');
+  }
+
+  Future<List<dynamic>> getWorkoutPRs() async {
+    final res = await _dio.get('/workouts/prs');
+    return (res.data as Map<String, dynamic>)['prs'] as List<dynamic>;
+  }
+
+  // Water
+  Future<Map<String, dynamic>> getWater({String? date}) async {
+    final params = date != null ? {'date': date} : <String, String>{};
+    final res = await _dio.get('/water', queryParameters: params);
+    return res.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> setWater(int glasses, {String? date}) async {
+    final res = await _dio.post('/water', data: {'glasses': glasses, if (date != null) 'date': date});
+    return res.data as Map<String, dynamic>;
+  }
+
+  // Weight history
+  Future<Map<String, dynamic>> logWeight(double kg, {String? date}) async {
+    final res = await _dio.post('/me/weight', data: {'weight_kg': kg, if (date != null) 'recorded_at': date});
+    return res.data as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> getWeightHistory() async {
+    final res = await _dio.get('/me/weight');
+    return (res.data as Map<String, dynamic>)['entries'] as List<dynamic>;
   }
 
   // Progress

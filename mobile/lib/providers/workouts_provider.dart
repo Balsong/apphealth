@@ -46,6 +46,11 @@ class WorkoutsNotifier extends AsyncNotifier<List<dynamic>> {
     ref.invalidateSelf();
   }
 
+  Future<void> delete(String id) async {
+    await apiClient.deleteWorkout(id);
+    ref.invalidateSelf();
+  }
+
   String _dateStr(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
 }

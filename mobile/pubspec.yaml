@@ -29,7 +29,7 @@ dependencies:
   camera: ^0.11.0+2
 
   # Pose detection (on-device)
-  google_mlkit_pose_detection: ^0.12.0
+  google_mlkit_pose_detection: ^0.14.0
 
   # Local DB (offline cache)
   drift: ^2.19.1
@@ -39,6 +39,12 @@ dependencies:
 
   # Share workout result
   share_plus: ^10.0.3
+
+  # Barcode scanner
+  mobile_scanner: ^7.0.0
+
+  # Local push notifications
+  flutter_local_notifications: ^18.0.1
 
 dev_dependencies:
   flutter_test:

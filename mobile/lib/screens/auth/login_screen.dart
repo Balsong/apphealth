@@ -35,7 +35,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() { _loading = true; _error = null; });
     try {
       await ref.read(authProvider.notifier).login(email, password);
-      // router redirect handles navigation via authListenable
     } catch (e) {
       setState(() {
         _error = e.toString().replaceAll('Exception: ', '');
@@ -46,26 +45,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColors.backgroundAlt,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.backgroundAlt,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(28, 26, 28, 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _BackButton(onTap: () => context.go('/welcome')),
+              _BackButton(onTap: () => context.go('/welcome'), isDark: isDark),
               const SizedBox(height: 26),
-              const Text(
+              Text(
                 'Welcome back',
-                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6),
+                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
               ),
               const SizedBox(height: 6),
-              const Text('Log in to continue your training.', style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+              Text(
+                'Log in to continue your training.',
+                style: TextStyle(fontSize: 16, color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary),
+              ),
               const SizedBox(height: 28),
-              _InputField(label: 'Email', controller: _emailCtrl, keyboard: TextInputType.emailAddress),
+              _InputField(label: 'Email', controller: _emailCtrl, keyboard: TextInputType.emailAddress, isDark: isDark),
               const SizedBox(height: 12),
-              _InputField(label: 'Password', controller: _passCtrl, obscure: true),
+              _InputField(label: 'Password', controller: _passCtrl, obscure: true, isDark: isDark),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(_error!, style: const TextStyle(fontSize: 14, color: AppColors.red)),
@@ -73,16 +76,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const SizedBox(height: 22),
               _LoginButton(loading: _loading, onTap: _login),
               const SizedBox(height: 22),
-              _Divider(),
+              _Divider(isDark: isDark),
               const SizedBox(height: 14),
-              _SocialButton(label: 'Continue with Apple', dark: true, onTap: () {}),
+              _SocialButton(label: 'Continue with Apple', appleStyle: true, isDark: isDark, onTap: () {}),
               const SizedBox(height: 10),
-              _SocialButton(label: 'Continue with Google', dark: false, onTap: () {}),
+              _SocialButton(label: 'Continue with Google', appleStyle: false, isDark: isDark, onTap: () {}),
               const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('No account? ', style: TextStyle(fontSize: 15, color: Colors.black.withOpacity(0.6))),
+                  Text('No account? ', style: TextStyle(fontSize: 15, color: isDark ? AppColors.darkTextSecondary : Colors.black.withOpacity(0.6))),
                   GestureDetector(
                     onTap: () => context.go('/onboard'),
                     child: const Text('Sign up', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primary)),
@@ -102,27 +105,28 @@ class _InputField extends StatelessWidget {
   final TextEditingController controller;
   final bool obscure;
   final TextInputType keyboard;
-  const _InputField({required this.label, required this.controller, this.obscure = false, this.keyboard = TextInputType.text});
+  final bool isDark;
+  const _InputField({required this.label, required this.controller, this.obscure = false, this.keyboard = TextInputType.text, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppColors.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(AppRadius.cardSm),
         boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 2, offset: const Offset(0, 1))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text(label, style: TextStyle(fontSize: 12, color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary)),
           const SizedBox(height: 3),
           TextField(
             controller: controller,
             obscureText: obscure,
             keyboardType: keyboard,
-            style: const TextStyle(fontSize: 17, color: AppColors.textPrimary),
+            style: TextStyle(fontSize: 17, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
             decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.zero, border: InputBorder.none),
           ),
         ],
@@ -157,16 +161,21 @@ class _LoginButton extends StatelessWidget {
 }
 
 class _Divider extends StatelessWidget {
+  final bool isDark;
+  const _Divider({required this.isDark});
+
   @override
   Widget build(BuildContext context) {
+    final lineColor = isDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.12);
+    final textColor = isDark ? AppColors.darkTextSecondary : Colors.black.withOpacity(0.4);
     return Row(
       children: [
-        Expanded(child: Container(height: 1, color: Colors.black.withOpacity(0.12))),
+        Expanded(child: Container(height: 1, color: lineColor)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Text('or', style: TextStyle(fontSize: 13, color: Colors.black.withOpacity(0.4))),
+          child: Text('or', style: TextStyle(fontSize: 13, color: textColor)),
         ),
-        Expanded(child: Container(height: 1, color: Colors.black.withOpacity(0.12))),
+        Expanded(child: Container(height: 1, color: lineColor)),
       ],
     );
   }
@@ -174,26 +183,30 @@ class _Divider extends StatelessWidget {
 
 class _SocialButton extends StatelessWidget {
   final String label;
-  final bool dark;
+  final bool appleStyle;
+  final bool isDark;
   final VoidCallback onTap;
-  const _SocialButton({required this.label, required this.dark, required this.onTap});
+  const _SocialButton({required this.label, required this.appleStyle, required this.isDark, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final bg = appleStyle
+        ? (isDark ? Colors.white : AppColors.dark)
+        : (isDark ? AppColors.darkCard : Colors.white);
+    final textColor = appleStyle
+        ? (isDark ? AppColors.textPrimary : Colors.white)
+        : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         height: 52,
         decoration: BoxDecoration(
-          color: dark ? AppColors.dark : Colors.white,
+          color: bg,
           borderRadius: BorderRadius.circular(AppRadius.cardSm),
-          border: dark ? null : Border.all(color: Colors.black.withOpacity(0.14)),
+          border: appleStyle ? null : Border.all(color: isDark ? Colors.white.withOpacity(0.14) : Colors.black.withOpacity(0.14)),
         ),
         alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: dark ? Colors.white : AppColors.textPrimary),
-        ),
+        child: Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: textColor)),
       ),
     );
   }
@@ -201,7 +214,8 @@ class _SocialButton extends StatelessWidget {
 
 class _BackButton extends StatelessWidget {
   final VoidCallback onTap;
-  const _BackButton({required this.onTap});
+  final bool isDark;
+  const _BackButton({required this.onTap, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
@@ -210,11 +224,11 @@ class _BackButton extends StatelessWidget {
       child: Container(
         width: 40, height: 40,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? AppColors.darkCard : Colors.white,
           shape: BoxShape.circle,
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 3, offset: const Offset(0, 1))],
         ),
-        child: const Icon(Icons.chevron_left_rounded, size: 26, color: AppColors.textPrimary),
+        child: Icon(Icons.chevron_left_rounded, size: 26, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
       ),
     );
   }

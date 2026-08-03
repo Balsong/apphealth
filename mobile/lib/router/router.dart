@@ -12,6 +12,11 @@ import '../screens/nutrition/nutrition_screen.dart';
 import '../screens/history/history_screen.dart';
 import '../screens/progress/progress_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../screens/profile/goals_screen.dart';
+import '../screens/settings/settings_screen.dart';
+import '../screens/manual_workout/manual_workout_screen.dart';
+import '../screens/manual_workout/custom_workout_screen.dart';
+import '../screens/health/health_screen.dart';
 import '../widgets/main_scaffold.dart';
 
 // Updated by authProvider listener in FormaApp
@@ -50,6 +55,29 @@ final GoRouter appRouter = GoRouter(
       builder: (_, __) => const HistoryScreen(),
     ),
     GoRoute(
+      path: '/goals',
+      builder: (_, __) => const GoalsScreen(),
+    ),
+    GoRoute(
+      path: '/settings',
+      builder: (_, __) => const SettingsScreen(),
+    ),
+    GoRoute(
+      path: '/health',
+      builder: (_, __) => const HealthScreen(),
+    ),
+    GoRoute(
+      path: '/build-workout',
+      builder: (_, __) => const CustomWorkoutScreen(),
+    ),
+    GoRoute(
+      path: '/manual',
+      builder: (_, state) {
+        final exerciseName = state.uri.queryParameters['exercise'] ?? 'squats';
+        return ManualWorkoutScreen(exerciseName: exerciseName);
+      },
+    ),
+    GoRoute(
       path: '/live',
       builder: (_, state) {
         final exerciseName = state.uri.queryParameters['exercise'] ?? 'squats';
@@ -65,6 +93,7 @@ final GoRouter appRouter = GoRouter(
           kcal: extra['kcal'] as double? ?? 0,
           durationSec: extra['duration'] as int? ?? 0,
           exerciseName: extra['exercise'] as String? ?? 'squats',
+          formScore: (extra['form_score'] as num?)?.toDouble() ?? 92,
         );
       },
     ),

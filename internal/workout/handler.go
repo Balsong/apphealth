@@ -59,6 +59,57 @@ func NewHandler(db *pgxpool.Pool) *Handler { return &Handler{db: db} }
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /workouts", h.handleCreate)
 	mux.HandleFunc("GET /workouts", h.handleList)
+	mux.HandleFunc("DELETE /workouts/{id}", h.handleDelete)
+	mux.HandleFunc("GET /workouts/prs", h.handlePRs)
+}
+
+func (h *Handler) handleDelete(w http.ResponseWriter, r *http.Request) {
+	userID := middleware.UserIDFromCtx(r.Context())
+	id := r.PathValue("id")
+	tag, err := h.db.Exec(r.Context(),
+		`DELETE FROM workouts WHERE id=$1 AND user_id=$2`, id, userID)
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		response.Error(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) handlePRs(w http.ResponseWriter, r *http.Request) {
+	userID := middleware.UserIDFromCtx(r.Context())
+	rows, err := h.db.Query(r.Context(), `
+		SELECT e.name, MAX(ws.reps) AS max_reps, MAX(ws.form_score) AS best_form
+		FROM workout_sets ws
+		JOIN workouts wk ON wk.id = ws.workout_id
+		JOIN exercises e ON e.id = ws.exercise_id
+		WHERE wk.user_id = $1
+		GROUP BY e.name`, userID)
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	defer rows.Close()
+	type PR struct {
+		Exercise string   `json:"exercise"`
+		MaxReps  int      `json:"max_reps"`
+		BestForm *float64 `json:"best_form"`
+	}
+	var prs []PR
+	for rows.Next() {
+		var p PR
+		if err := rows.Scan(&p.Exercise, &p.MaxReps, &p.BestForm); err != nil {
+			continue
+		}
+		prs = append(prs, p)
+	}
+	if prs == nil {
+		prs = []PR{}
+	}
+	response.WriteJSON(w, http.StatusOK, map[string]any{"prs": prs})
 }
 
 func (h *Handler) handleCreate(w http.ResponseWriter, r *http.Request) {
